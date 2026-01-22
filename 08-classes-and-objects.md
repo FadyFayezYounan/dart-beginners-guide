@@ -7,6 +7,7 @@
 - Define properties (data) and methods (actions)
 - Use constructors to initialize objects
 - Understand the `this` keyword
+- Learn when and why to use `final` fields for immutability
 - Apply OOP to real-world examples
 
 ## 🌟 Introduction
@@ -400,6 +401,349 @@ void main() {
 }
 ```
 
+### Using Final Fields with Classes
+
+In Dart, you can make properties **immutable** (unchangeable) by using the `final` keyword. Once a final property is set, it cannot be changed. This is incredibly useful for creating safe, predictable objects!
+
+**What are Final Fields?**
+
+A `final` field is a property that can only be set once—either when you declare it or in the constructor. After that, it's locked! 🔒
+
+**Why Use Final Fields?**
+
+1. **Safety**: Prevents accidental changes to important data
+2. **Clarity**: Makes your code intention clear—this value won't change
+3. **Predictability**: Objects behave consistently throughout their lifetime
+4. **Better Performance**: Dart can optimize immutable objects
+
+**Basic Example:**
+
+```dart
+class ImmutablePerson {
+  final String name;
+  final int birthYear;
+
+  ImmutablePerson(this.name, this.birthYear);
+
+  // Computed property - safe because birthYear never changes
+  int get age => DateTime.now().year - birthYear;
+}
+
+void main() {
+  ImmutablePerson person = ImmutablePerson('Alice', 2000);
+
+  print(person.name);      // Alice
+  print(person.age);       // 24 (in 2024)
+
+  // ❌ This would cause an ERROR:
+  // person.name = 'Bob';  // Can't change a final field!
+}
+```
+
+**Comparison: Final vs Non-Final**
+
+```dart
+// ❌ BAD: Mutable properties can be changed accidentally
+class MutablePoint {
+  double x;
+  double y;
+
+  MutablePoint(this.x, this.y);
+}
+
+void main() {
+  MutablePoint point = MutablePoint(3, 4);
+  print('Point: (${point.x}, ${point.y})');  // Point: (3.0, 4.0)
+
+  // Oops! Someone accidentally changed it
+  point.x = 999;
+  point.y = -50;
+  print('Point: (${point.x}, ${point.y})');  // Point: (999.0, -50.0) 😱
+}
+```
+
+```dart
+// ✅ GOOD: Final properties can't be changed
+class ImmutablePoint {
+  final double x;
+  final double y;
+
+  ImmutablePoint(this.x, this.y);
+
+  // Computed properties are safe
+  double get distanceFromOrigin {
+    return (x * x + y * y);  // We know x and y won't change!
+  }
+}
+
+void main() {
+  ImmutablePoint point = ImmutablePoint(3, 4);
+  print('Point: (${point.x}, ${point.y})');  // Point: (3.0, 4.0)
+
+  // ❌ Compile error - can't modify final fields
+  // point.x = 999;  // Won't compile!
+
+  print('Distance²: ${point.distanceFromOrigin}');  // Distance²: 25.0
+}
+```
+
+**Real-World Example: User Account**
+
+```dart
+class UserAccount {
+  final String userId;        // Never changes
+  final String email;         // Never changes
+  final DateTime createdAt;   // Never changes
+  String displayName;         // Can be changed
+  bool isVerified;            // Can be changed
+
+  UserAccount({
+    required this.userId,
+    required this.email,
+    required this.displayName,
+    this.isVerified = false,
+  }) : createdAt = DateTime.now();
+
+  // This is safe because userId and email are final
+  String get accountInfo => 'User: $userId ($email)';
+
+  void updateDisplayName(String newName) {
+    displayName = newName;  // ✅ This is allowed
+    print('Display name updated to: $displayName');
+  }
+
+  void verify() {
+    isVerified = true;  // ✅ This is allowed
+    print('Account verified!');
+  }
+
+  // ❌ This won't work - can't change final fields
+  // void changeEmail(String newEmail) {
+  //   email = newEmail;  // ERROR!
+  // }
+}
+
+void main() {
+  UserAccount user = UserAccount(
+    userId: 'user_12345',
+    email: 'alice@example.com',
+    displayName: 'Alice',
+  );
+
+  print(user.accountInfo);  // User: user_12345 (alice@example.com)
+
+  user.updateDisplayName('Alice Wonder');
+  user.verify();
+
+  print('Display Name: ${user.displayName}');  // Alice Wonder
+  print('Verified: ${user.isVerified}');       // true
+
+  // ❌ These would cause compile errors:
+  // user.userId = 'different_id';   // Can't change!
+  // user.email = 'new@email.com';   // Can't change!
+}
+```
+
+**Example: Configuration Object**
+
+```dart
+class AppConfig {
+  final String appName;
+  final String version;
+  final int maxRetries;
+  final Duration timeout;
+  final bool debugMode;
+
+  const AppConfig({
+    required this.appName,
+    required this.version,
+    this.maxRetries = 3,
+    this.timeout = const Duration(seconds: 30),
+    this.debugMode = false,
+  });
+
+  void displayConfig() {
+    print('📱 App Configuration');
+    print('Name: $appName');
+    print('Version: $version');
+    print('Max Retries: $maxRetries');
+    print('Timeout: ${timeout.inSeconds}s');
+    print('Debug Mode: $debugMode');
+  }
+}
+
+void main() {
+  // Using const for compile-time constants
+  const AppConfig config = AppConfig(
+    appName: 'My Awesome App',
+    version: '1.0.0',
+    maxRetries: 5,
+    debugMode: true,
+  );
+
+  config.displayConfig();
+
+  // ❌ Can't modify configuration
+  // config.debugMode = false;  // ERROR!
+  // Configuration is locked and safe! 🔒
+}
+```
+
+**Example: Temperature Reading**
+
+```dart
+class TemperatureReading {
+  final double celsius;
+  final DateTime timestamp;
+  final String location;
+
+  TemperatureReading({
+    required this.celsius,
+    required this.location,
+  }) : timestamp = DateTime.now();
+
+  // Computed properties based on final celsius
+  double get fahrenheit => (celsius * 9 / 5) + 32;
+  double get kelvin => celsius + 273.15;
+
+  void display() {
+    print('\n🌡️ Temperature Reading');
+    print('Location: $location');
+    print('Time: ${timestamp.hour}:${timestamp.minute}');
+    print('Temperature:');
+    print('  ${celsius.toStringAsFixed(1)}°C');
+    print('  ${fahrenheit.toStringAsFixed(1)}°F');
+    print('  ${kelvin.toStringAsFixed(1)}K');
+  }
+}
+
+void main() {
+  TemperatureReading temp1 = TemperatureReading(
+    celsius: 25,
+    location: 'Living Room',
+  );
+
+  temp1.display();
+
+  TemperatureReading temp2 = TemperatureReading(
+    celsius: 100,
+    location: 'Boiling Water',
+  );
+
+  temp2.display();
+
+  // ❌ Can't modify readings - they're historical data!
+  // temp1.celsius = 30;  // ERROR!
+}
+```
+
+**Example: Product Catalog**
+
+```dart
+class Product {
+  final String id;
+  final String name;
+  final double price;
+  final String category;
+  final List<String> tags;
+
+  Product({
+    required this.id,
+    required this.name,
+    required this.price,
+    required this.category,
+    List<String>? tags,
+  }) : tags = tags ?? [];
+
+  // Calculate discount price
+  double getDiscountedPrice(double discountPercent) {
+    return price * (1 - discountPercent / 100);
+  }
+
+  bool hasTag(String tag) {
+    return tags.contains(tag);
+  }
+
+  void displayProduct() {
+    print('\n🏷️ Product Details');
+    print('ID: $id');
+    print('Name: $name');
+    print('Category: $category');
+    print('Price: \$${price.toStringAsFixed(2)}');
+    if (tags.isNotEmpty) {
+      print('Tags: ${tags.join(', ')}');
+    }
+  }
+}
+
+void main() {
+  Product laptop = Product(
+    id: 'PROD001',
+    name: 'Gaming Laptop',
+    price: 1299.99,
+    category: 'Electronics',
+    tags: ['gaming', 'portable', 'high-performance'],
+  );
+
+  laptop.displayProduct();
+
+  // Calculate 15% discount
+  double salePrice = laptop.getDiscountedPrice(15);
+  print('Sale Price (15% off): \$${salePrice.toStringAsFixed(2)}');
+
+  // Check for specific tag
+  if (laptop.hasTag('gaming')) {
+    print('✅ This is a gaming product!');
+  }
+
+  // ❌ Can't change product details
+  // laptop.price = 999.99;  // ERROR! Price is final
+}
+```
+
+**When to Use Final Fields:**
+
+✅ **DO use final for:**
+
+- IDs and unique identifiers
+- Configuration values
+- Timestamps and creation dates
+- Data that represents a historical fact
+- Values that define the object's identity
+- Reference data that shouldn't change
+
+❌ **DON'T use final for:**
+
+- Values that need to change over time (like status, balance)
+- Properties that users can update (like display name, settings)
+- Counters or accumulated values
+- Temporary or cached data
+
+**Pro Tips:**
+
+> 💡 **Tip 1**: Start with final by default! Only make fields mutable when you have a good reason.
+
+> 💡 **Tip 2**: Final fields make your code easier to understand. When you see `final`, you know that value won't change.
+
+> 💡 **Tip 3**: Combine `final` with `const` for compile-time constants that never change at all!
+
+> 💡 **Tip 4**: Note that `final` prevents reassignment, but if the value is a list or map, you can still modify the contents. Use `const` for truly immutable collections.
+
+```dart
+class Example {
+  final List<String> items = [];  // final reference
+  
+  void addItem(String item) {
+    items.add(item);  // ✅ This works! We're modifying the list, not reassigning
+  }
+  
+  void replaceList() {
+    // ❌ This would fail:
+    // items = ['new', 'list'];  // Can't reassign final variable
+  }
+}
+```
+
 ## 💡 Key Takeaways
 
 - **Classes** are blueprints; **Objects** are instances of classes
@@ -408,6 +752,8 @@ void main() {
 - Use `this` to refer to the current object's properties
 - Use `_` prefix for private properties
 - **Getters/Setters** control access to private properties
+- **Final fields** create immutable properties for safety and clarity
+- Use `final` for values that shouldn't change after initialization
 - OOP helps organize code and model real-world things
 
 ## 🎯 Exercises
@@ -628,6 +974,327 @@ void main() {
 
   myList.complete(0);
   myList.display();
+}
+```
+
+---
+
+### 🎯 Exercise 6: Immutable Book Class
+
+**Difficulty**: Beginner
+
+**Task**: Create a `Book` class where the title, author, ISBN, and publication year are final. Add a method to display book information.
+
+**Solution**:
+
+```dart
+class Book {
+  final String title;
+  final String author;
+  final String isbn;
+  final int publicationYear;
+
+  Book({
+    required this.title,
+    required this.author,
+    required this.isbn,
+    required this.publicationYear,
+  });
+
+  int get age => DateTime.now().year - publicationYear;
+
+  void displayInfo() {
+    print('📖 Book Information');
+    print('Title: $title');
+    print('Author: $author');
+    print('ISBN: $isbn');
+    print('Publication Year: $publicationYear');
+    print('Age: $age years old');
+  }
+}
+
+void main() {
+  Book book = Book(
+    title: 'The Dart Programming Language',
+    author: 'Gilad Bracha',
+    isbn: '978-0-321-92770-2',
+    publicationYear: 2015,
+  );
+
+  book.displayInfo();
+
+  // ❌ This won't work:
+  // book.title = 'New Title';  // ERROR!
+}
+```
+
+---
+
+### 🎯 Exercise 7: Bank Transaction
+
+**Difficulty**: Intermediate
+
+**Task**: Create a `Transaction` class with final properties for transaction ID, amount, type (deposit/withdrawal), and timestamp. Add a method to display transaction details.
+
+**Solution**:
+
+```dart
+class Transaction {
+  final String id;
+  final double amount;
+  final String type;  // 'deposit' or 'withdrawal'
+  final DateTime timestamp;
+
+  Transaction({
+    required this.id,
+    required this.amount,
+    required this.type,
+  }) : timestamp = DateTime.now();
+
+  void displayTransaction() {
+    String emoji = type == 'deposit' ? '💰' : '💸';
+    String sign = type == 'deposit' ? '+' : '-';
+
+    print('\n$emoji Transaction Details');
+    print('ID: $id');
+    print('Type: $type');
+    print('Amount: $sign\$${amount.toStringAsFixed(2)}');
+    print('Date: ${timestamp.day}/${timestamp.month}/${timestamp.year}');
+    print('Time: ${timestamp.hour}:${timestamp.minute}:${timestamp.second}');
+  }
+}
+
+void main() {
+  Transaction t1 = Transaction(
+    id: 'TXN001',
+    amount: 500.00,
+    type: 'deposit',
+  );
+
+  Transaction t2 = Transaction(
+    id: 'TXN002',
+    amount: 150.00,
+    type: 'withdrawal',
+  );
+
+  t1.displayTransaction();
+  t2.displayTransaction();
+
+  // ❌ Transactions are immutable - can't be changed!
+  // t1.amount = 1000;  // ERROR!
+}
+```
+
+---
+
+### 🎯 Exercise 8: Student ID Card
+
+**Difficulty**: Intermediate
+
+**Task**: Create a `StudentIDCard` class with final properties for student ID, name, school, and enrollment year. Add a getter for calculating years enrolled.
+
+**Solution**:
+
+```dart
+class StudentIDCard {
+  final String studentId;
+  final String name;
+  final String school;
+  final int enrollmentYear;
+
+  StudentIDCard({
+    required this.studentId,
+    required this.name,
+    required this.school,
+    required this.enrollmentYear,
+  });
+
+  int get yearsEnrolled => DateTime.now().year - enrollmentYear;
+
+  String get status {
+    int years = yearsEnrolled;
+    if (years <= 1) return 'Freshman';
+    if (years == 2) return 'Sophomore';
+    if (years == 3) return 'Junior';
+    if (years >= 4) return 'Senior';
+    return 'Graduate';
+  }
+
+  void displayCard() {
+    print('\n🎓 Student ID Card');
+    print('╔════════════════════════════════╗');
+    print('║ ID: $studentId');
+    print('║ Name: $name');
+    print('║ School: $school');
+    print('║ Enrolled: $enrollmentYear');
+    print('║ Status: $status');
+    print('╚════════════════════════════════╝');
+  }
+}
+
+void main() {
+  StudentIDCard alice = StudentIDCard(
+    studentId: 'STU2021001',
+    name: 'Alice Johnson',
+    school: 'Dart University',
+    enrollmentYear: 2021,
+  );
+
+  StudentIDCard bob = StudentIDCard(
+    studentId: 'STU2023045',
+    name: 'Bob Smith',
+    school: 'Dart University',
+    enrollmentYear: 2023,
+  );
+
+  alice.displayCard();
+  bob.displayCard();
+
+  // ❌ ID card details can't be changed
+  // alice.studentId = 'NEW001';  // ERROR!
+}
+```
+
+---
+
+### 🎯 Exercise 9: Recipe Class
+
+**Difficulty**: Advanced
+
+**Task**: Create an immutable `Recipe` class with final properties for name, ingredients list, prep time, and cook time. Add methods to calculate total time and display the recipe.
+
+**Solution**:
+
+```dart
+class Recipe {
+  final String name;
+  final List<String> ingredients;
+  final int prepTimeMinutes;
+  final int cookTimeMinutes;
+  final int servings;
+
+  Recipe({
+    required this.name,
+    required this.ingredients,
+    required this.prepTimeMinutes,
+    required this.cookTimeMinutes,
+    this.servings = 4,
+  });
+
+  int get totalTimeMinutes => prepTimeMinutes + cookTimeMinutes;
+
+  String get totalTimeFormatted {
+    int hours = totalTimeMinutes ~/ 60;
+    int minutes = totalTimeMinutes % 60;
+    if (hours > 0) {
+      return '${hours}h ${minutes}m';
+    }
+    return '${minutes}m';
+  }
+
+  void displayRecipe() {
+    print('\n👨‍🍳 Recipe: $name');
+    print('═' * 40);
+    print('Servings: $servings');
+    print('Prep Time: ${prepTimeMinutes} minutes');
+    print('Cook Time: ${cookTimeMinutes} minutes');
+    print('Total Time: $totalTimeFormatted');
+    print('\n📝 Ingredients:');
+    for (int i = 0; i < ingredients.length; i++) {
+      print('  ${i + 1}. ${ingredients[i]}');
+    }
+    print('═' * 40);
+  }
+}
+
+void main() {
+  Recipe pancakes = Recipe(
+    name: 'Fluffy Pancakes',
+    ingredients: [
+      '2 cups flour',
+      '2 eggs',
+      '1.5 cups milk',
+      '2 tbsp sugar',
+      '2 tsp baking powder',
+      '1/2 tsp salt',
+      '2 tbsp melted butter',
+    ],
+    prepTimeMinutes: 10,
+    cookTimeMinutes: 15,
+    servings: 4,
+  );
+
+  pancakes.displayRecipe();
+
+  // ❌ Recipe is immutable
+  // pancakes.name = 'New Recipe';  // ERROR!
+  // pancakes.ingredients.add('vanilla');  // ⚠️ This works but modifies the list!
+}
+```
+
+---
+
+### 🎯 Exercise 10: Movie Class
+
+**Difficulty**: Beginner
+
+**Task**: Create a `Movie` class with final properties for title, director, release year, and duration. Add a getter to check if it's a classic (over 30 years old).
+
+**Solution**:
+
+```dart
+class Movie {
+  final String title;
+  final String director;
+  final int releaseYear;
+  final int durationMinutes;
+
+  Movie({
+    required this.title,
+    required this.director,
+    required this.releaseYear,
+    required this.durationMinutes,
+  });
+
+  int get age => DateTime.now().year - releaseYear;
+
+  bool get isClassic => age >= 30;
+
+  String get durationFormatted {
+    int hours = durationMinutes ~/ 60;
+    int minutes = durationMinutes % 60;
+    return '${hours}h ${minutes}m';
+  }
+
+  void displayInfo() {
+    String classicBadge = isClassic ? '🎬 CLASSIC' : '🎥';
+    print('\n$classicBadge $title');
+    print('Director: $director');
+    print('Released: $releaseYear (${age} years ago)');
+    print('Duration: $durationFormatted');
+  }
+}
+
+void main() {
+  Movie movie1 = Movie(
+    title: 'The Godfather',
+    director: 'Francis Ford Coppola',
+    releaseYear: 1972,
+    durationMinutes: 175,
+  );
+
+  Movie movie2 = Movie(
+    title: 'Inception',
+    director: 'Christopher Nolan',
+    releaseYear: 2010,
+    durationMinutes: 148,
+  );
+
+  movie1.displayInfo();
+  movie2.displayInfo();
+
+  // ❌ Movie details are final
+  // movie1.title = 'New Title';  // ERROR!
 }
 ```
 
